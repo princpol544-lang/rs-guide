@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليلك العقاري في سوريا | RS Guide</title>
+
+<style>
+:root{
+  --bg:#F5F7FA; --card:#FFFFFF; --primary:#1E40AF;
+  --text:#1F2937; --muted:#6B7280; --success:#16A34A;
+  --rent:#F59E0B; --pawn:#7C3AED;
+}
+body{margin:0;font-family:Arial,sans-serif;direction:rtl;background:var(--bg);color:var(--text);}
+header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:10px;padding:15px;background:#fff;border-bottom:1px solid #e5e7eb;}
+.header-box{min-height:60px;border:1px dashed #ddd;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:14px;}
+.brand{text-align:center;}
+.brand h1{margin:0;color:var(--primary);}
+.brand small{color:var(--muted);}
+main{display:grid;grid-template-columns:1fr 2fr;gap:20px;padding:20px;}
+.form-box{background:var(--card);padding:15px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.05);position:sticky;top:20px;}
+.form-box h3{margin-top:0;color:var(--primary);}
+label{display:block;margin-top:10px;font-weight:bold;font-size:14px;}
+input,select,textarea,button{width:100%;padding:8px;margin-top:5px;border-radius:6px;border:1px solid #ccc;box-sizing:border-box;}
+textarea{resize:vertical;}
+button{background:var(--primary);color:#fff;border:none;margin-top:15px;cursor:pointer;}
+button:hover{opacity:.9;}
+.filter{background:#fff;padding:10px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.05);display:flex;gap:10px;margin-bottom:15px;}
+.ad-card{background:var(--card);border-radius:12px;padding:15px;margin-bottom:15px;box-shadow:0 4px 12px rgba(0,0,0,.05);}
+.ad-title{font-size:18px;color:var(--primary);margin:0 0 5px;}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;color:#fff;font-size:12px;margin-left:5px;}
+.sale{background:var(--primary);}
+.rent{background:var(--rent);}
+.pawn{background:var(--pawn);}
+.price{color:var(--success);font-weight:bold;margin:5px 0;}
+.muted{color:var(--muted);font-size:14px;}
+.actions{margin-top:10px;}
+.actions button{width:auto;padding:6px 10px;margin-left:5px;}
+@media(max-width:900px){main{grid-template-columns:1fr} header{grid-template-columns:1fr}}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyAx1aM4RIlyTIXu-_b7aLnC04SO8-bxXPc",
+  authDomain: "dalil-aqari-syria.firebaseapp.com",
+  projectId: "dalil-aqari-syria"
+});
+const db = firebase.firestore();
+
+const MY_PHONE = "00905375237222";
+const MY_WA = "00905375237222";
+
+function addAd(){
+  const desc = description.value.trim();
+  if(/\d{6,}|wa\.me|http|@/.test(desc)){
+    alert("يُمنع وضع وسائل تواصل داخل الوصف حفاظًا على حقوق الوساطة");
+    return;
+  }
+
+  const adData = {
+    operation:operation.value,
+    type:type.value,
+    city:city.value,
+    area:area.value,
+    neighborhood:neighborhood.value,
+    space:space.value,
+    rooms:rooms.value,
+    salons:salons.value,
+    floor:floor.value,
+    totalFloors:totalFloors.value,
+    direction:Array.from(direction.selectedOptions).map(o=>o.value).join(', '),
+    buildingAge:buildingAge.value,
+    ownership:ownership.value,
+    condition:condition.value,
+    price:price.value,
+    negotiable:negotiable.checked?"نعم":"لا",
+    description:desc,
+    phone:phone.value,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  db.collection("ads").add(adData).then(()=>{
+    alert("تم إرسال الإعلان بنجاح");
+    adForm.reset();
+    loadAds();
+  }).catch(e=>alert("حدث خطأ في الإرسال: "+e));
+}
+
+function loadAds(){
+  ads.innerHTML="";
+  db.collection("ads").orderBy("createdAt","desc").get().then(snap=>{
+    snap.forEach(doc=>{
+      const d=doc.data();
+      let badgeClass=d.operation==="بيع"?"sale":d.operation==="إيجار"?"rent":"pawn";
+      ads.innerHTML+=`
+      <div class="ad-card">
+        <h3 class="ad-title">${d.type}</h3>
+        <span class="badge ${badgeClass}">${d.operation}</span>
+        <p class="muted">${d.city} – ${d.area} – ${d.neighborhood}</p>
+        <p class="muted">المساحة: ${d.space} م² | الطابق: ${d.floor} | عدد الطوابق: ${d.totalFloors} | الغرف: ${d.rooms} | الصالونات: ${d.salons}</p>
+        <p class="muted">الاتجاه: ${d.direction} | عمر البناء: ${d.buildingAge} | الملكية: ${d.ownership} | الحالة: ${d.condition}</p>
+        <p class="price">السعر: ${d.price} | قابل للتفاوض: ${d.negotiable}</p>
+        <p>${d.description}</p>
+        <div class="actions">
+          <button onclick="window.open('https://wa.me/${MY_WA}','_blank')">واتساب</button>
+          <button onclick="alert('رقم الاتصال: ${MY_PHONE}')">اتصال</button>
+        </div>
+      </div>`;
+    });
+  });
+}
+
+window.onload=loadAds;
+</script>
+</head>
+
+<body>
+<header>
+  <div class="header-box">مساحة دعائية</div>
+  <div class="brand"><h1>دليلك العقاري في سوريا</h1><small>RS Guide – منصة عقارية مفتوحة</small></div>
+  <div class="header-box">مساحة دعائية</div>
+</header>
+
+<main>
+  <div class="form-box">
+    <h3>إضافة إعلان</h3>
+    <form id="adForm" onsubmit="event.preventDefault();addAd();">
+      <label>نوع العملية</label>
+      <select id="operation" required>
+        <option>بيع</option>
+        <option>إيجار</option>
+        <option>رهن</option>
+      </select>
+
+      <label>نوع العقار</label>
+      <select id="type" required>
+        <option>شقة سكنية</option><option>شقة معلّقة</option><option>شقة أرضية</option>
+        <option>بيت عربي</option><option>بيت مستقل</option><option>فيلا</option>
+        <option>دوبلكس</option><option>غرفة</option><option>غرفة سطح</option>
+        <option>صالة تجارية</option><option>محل / دكان</option><option>مستودع</option>
+        <option>قبو</option><option>مكتب</option><option>عيادة</option>
+        <option>مطعم</option><option>كافيه</option><option>ورشة</option>
+        <option>أرض سكنية</option><option>أرض تجارية</option><option>أرض صناعية</option>
+        <option>أرض زراعية</option><option>مزرعة</option><option>محضر للبناء</option>
+        <option>بناء كامل</option><option>طابق كامل</option>
+      </select>
+
+      <label>المحافظة</label>
+      <select id="city" required><option>حلب</option><option>ريف حلب</option></select>
+
+      <label>المنطقة (20 حرف)</label>
+      <input id="area" maxlength="20" required>
+
+      <label>الحي (20 حرف)</label>
+      <input id="neighborhood" maxlength="20" required>
+
+      <label>المساحة (م²)</label>
+      <select id="space" required>
+        <option>أقل من 50</option><option>50 – 75</option><option>75 – 100</option>
+        <option>100 – 150</option><option>150 – 200</option><option>200 – 300</option>
+        <option>400 – 500</option><option>أكثر من 1000</option><option>أكثر من 1500</option><option>أكثر من 2000</option>
+      </select>
+
+      <label>عدد الغرف</label>
+      <select id="rooms" required>
+        <option>استوديو</option><option>1</option><option>2</option><option>3</option>
+        <option>4</option><option>5</option><option>6</option><option>7</option>
+        <option>8</option><option>9</option><option>10</option>
+      </select>
+
+      <label>عدد الصالونات</label>
+      <select id="salons" required>
+        <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option>
+      </select>
+
+      <label>الطابق</label>
+      <input id="floor" placeholder="اكتب رقم الطابق أو اختر" required>
+
+      <label>عدد طوابق البناء</label>
+      <input id="totalFloors" placeholder="اكتب العدد" required>
+
+      <label>اتجاه العقار (اختر واحد أو أكثر بالضغط Ctrl)</label>
+      <select id="direction" multiple>
+        <option>شمالي</option><option>جنوبي</option><option>شرقي</option><option>غربي</option>
+        <option>شمالي شرقي</option><option>شمالي غربي</option>
+        <option>جنوبي شرقي</option><option>جنوبي غربي</option>
+      </select>
+
+      <label>عمر البناء</label>
+      <select id="buildingAge">
+        <option>جديد</option><option>أقل من 5 سنوات</option><option>5 – 10 سنوات</option>
+        <option>أكثر من 10 سنوات</option><option>قيد الإنشاء</option>
+      </select>
+
+      <label>نوع الملكية</label>
+      <select id="ownership">
+        <option>طابو</option><option>حكم محكمة</option><option>وكالة</option><option>عقد بيع</option>
+        <option>على الشيوع</option><option>جمعية سكنية</option><option>حجز احتياطي</option>
+      </select>
+
+      <label>حالة العقار</label>
+      <select id="condition">
+        <option>جاهز للسكن</option><option>يحتاج ترميم</option><option>على العظم</option>
+        <option>نصف تشطيب</option><option>تشطيب سوبر</option>
+      </select>
+
+      <label>السعر</label>
+      <input id="price" required>
+
+      <label>قابل للتفاوض</label>
+      <input type="checkbox" id="negotiable">
+
+      <label>وصف الإعلان</label>
+      <textarea id="description" required></textarea>
+
+      <label>رقم هاتف المعلن (خاص)</label>
+      <input id="phone">
+
+      <button type="submit">إرسال الإعلان</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="filter">
+      <select id="fOperation" onchange="loadAds()">
+        <option value="">كل العمليات</option>
+        <option>بيع</option><option>إيجار</option><option>رهن</option>
+      </select>
+
+      <select id="fType" onchange="loadAds()">
+        <option value="">كل العقارات</option>
+        <option>شقة سكنية</option><option>شقة معلّقة</option><option>شقة أرضية</option>
+        <option>بيت عربي</option><option>بيت مستقل</option><option>فيلا</option>
+        <option>دوبلكس</option><option>غرفة</option><option>غرفة سطح</option>
+        <option>صالة تجارية</option><option>محل / دكان</option><option>مستودع</option>
+        <option>قبو</option><option>مكتب</option><option>عيادة</option>
+        <option>مطعم</option><option>كافيه</option><option>ورشة</option>
+        <option>أرض سكنية</option><option>أرض تجارية</option><option>أرض صناعية</option>
+        <option>أرض زراعية</option><option>مزرعة</option><option>محضر للبناء</option>
+        <option>بناء كامل</option><option>طابق كامل</option>
+      </select>
+    </div>
+
+    <div id="ads"></div>
+  </div>
+</main>
+</body>
+  </html>
